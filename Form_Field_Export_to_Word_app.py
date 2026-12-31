@@ -76,8 +76,12 @@ def safe_text_for_docx(value):
     return s.replace('\xa0', ' ').strip()
 
 
+# Accepted worksheet names, in order of preference (case-insensitive)
+ACCEPTED_SHEET_NAMES = ("Worksheet", "Eccairs Mapping")
+
+
 # --- Excel Pre-processing Function (PHASE 1) ---
-def process_excel_st(uploaded_file, sheet_name="Worksheet", start_row=1):
+def process_excel_st(uploaded_file, sheet_names=ACCEPTED_SHEET_NAMES, start_row=1):
     """
     Takes the uploaded form/fields export and processes it in memory (filling blanks, deleting rows).
     """
@@ -86,13 +90,20 @@ def process_excel_st(uploaded_file, sheet_name="Worksheet", start_row=1):
         workbook_data = uploaded_file.read()
         wb = openpyxl.load_workbook(io.BytesIO(workbook_data))
 
-        # Check if the required sheet exists
-        if sheet_name not in wb.sheetnames:
+        # Find the first accepted sheet name that exists in the workbook
+        available_sheets = {name.strip().lower(): name for name in wb.sheetnames}
+        sheet_name = next(
+            (available_sheets[name.lower()] for name in sheet_names if name.lower() in available_sheets), None)
+        if sheet_name is None:
+            expected = " or ".join(f"'{name}'" for name in sheet_names)
             st_display_error("Error",
-                             f"Sheet '{sheet_name}' not found in the uploaded file. Available sheets: {', '.join(wb.sheetnames)}")
+                             f"Sheet {expected} not found in the uploaded file. Available sheets: {', '.join(wb.sheetnames)}")
             return None, None
 
         sheet = wb[sheet_name]
+
+        # Later steps read the first sheet of the processed file, so move the matched sheet to the front
+        wb.move_sheet(sheet, offset=-wb.index(sheet))
 
         st.info("Starting Excel Pre-processing...")
 
@@ -200,10 +211,6 @@ def process_excel_st(uploaded_file, sheet_name="Worksheet", start_row=1):
 
         return output_buffer.getvalue(), valid_values
 
-    except KeyError:
-        # This is now handled with an explicit check above, but keeping the catch-all
-        st_display_error("Error", f"Sheet '{sheet_name}' not found in the uploaded file.")
-        return None, None
     except Exception as e:
         st_display_error("An Error Occurred", f"An error occurred during Excel processing: {e}")
         return None, None
