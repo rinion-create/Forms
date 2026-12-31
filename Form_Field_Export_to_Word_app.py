@@ -463,12 +463,12 @@ def main_app():
     st.title("📝 Excel Export to Word Form Generator")
     st.markdown("Ruben Inion")
     st.markdown(
-        "Upload your iQSMS Form/Field export (Excel) to generate Word document forms.") # Adjusted description
+        "Upload your SM365 Form/Field export (Excel) from Intern Page to generate Word document forms.") # Adjusted description
 
     # 1. User Input for Output Folder Name
     folder_name = st.text_input(
         "Enter the base name for your output documents/zip file (e.g. Customer code):",
-        st.session_state.get('folder_name', "IQSMS_Forms_Export"),
+        st.session_state.get('folder_name', "SM365_Forms_Export"),
         key='input_folder_name',
         help="This name will be used to prefix the generated Word files."
     )
@@ -665,7 +665,7 @@ if __name__ == "__main__":
     if 'valid_values' not in st.session_state:
         st.session_state['valid_values'] = set()
     if 'folder_name' not in st.session_state:
-        st.session_state['folder_name'] = "IQSMS_Forms_Export"
+        st.session_state['folder_name'] = "SM365_Forms_Export"
 
     # State variables for multi-step process
     if 'config_done' not in st.session_state:
